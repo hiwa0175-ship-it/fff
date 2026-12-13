@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FK Bot Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { background: #18191c; color: #f2f3f5; font-family: system-ui, -apple-system, sans-serif; }
+    .card { background: #2b2d31; border: 1px solid #383a40; }
+    .inp { background: #1e1f22; border: 1px solid #383a40; color: #f2f3f5; }
+    .inp:focus { outline: none; border-color: #5865f2; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col lg:flex-row">
+
+  <aside class="w-full lg:w-64 bg-[#232428] border-b lg:border-b-0 lg:border-r border-[#383a40] p-5 flex flex-col justify-between">
+    <div>
+      <div class="flex items-center gap-3 pb-5 border-b border-[#383a40]">
+        <img id="avatar" src="https://cdn.discordapp.com/embed/avatars/0.png" class="w-11 h-11 rounded-xl object-cover bg-[#5865f2]" />
+        <div class="min-w-0">
+          <div id="tag" class="font-bold text-sm truncate">FK Bot</div>
+          <div id="status" class="text-xs text-gray-400">Connecting...</div>
+        </div>
+      </div>
+
+      <nav class="mt-4 space-y-1">
+        <button onclick="showPage('overview', this)" class="navbtn w-full text-left px-3 py-2 rounded-xl bg-[#383a40] text-sm font-medium">Overview & Cmds</button>
+        <button onclick="showPage('tickets', this)" class="navbtn w-full text-left px-3 py-2 rounded-xl hover:bg-[#2b2d31] text-sm text-gray-300">Ticket & RR Builder</button>
+        <button onclick="showPage('recent', this)" class="navbtn w-full text-left px-3 py-2 rounded-xl hover:bg-[#2b2d31] text-sm text-gray-300">Player Recent</button>
+        <button onclick="showPage('timeouts', this)" class="navbtn w-full text-left px-3 py-2 rounded-xl hover:bg-[#2b2d31] text-sm text-gray-300">Timeouts & Prefix</button>
+        <button onclick="showPage('scrims', this)" class="navbtn w-full text-left px-3 py-2 rounded-xl hover:bg-[#2b2d31] text-sm text-gray-300">Scrims & Triggers</button>
+      </nav>
+    </div>
+
+    <div class="mt-6 pt-4 border-t border-[#383a40] text-xs text-gray-400 space-y-1">
+      <div class="flex justify-between"><span>Ping</span><span id="ping" class="text-white">-- ms</span></div>
+      <div class="flex justify-between"><span>Uptime</span><span id="uptime" class="text-white">--</span></div>
+    </div>
+  </aside>
+
+  <main class="flex-1 p-5 md:p-8 max-w-6xl mx-auto w-full space-y-6">
+
+    <!-- OVERVIEW -->
+    <section id="page-overview" class="page space-y-6">
+      <div class="flex items-center justify-between">
+        <h1 class="text-2xl font-bold">FK Bot Overview</h1>
+        <button onclick="refresh()" class="px-4 py-2 rounded-xl bg-[#5865f2] hover:bg-[#4752c4] text-sm font-semibold">Refresh</button>
+      </div>
+
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="card p-4 rounded-2xl"><div class="text-xs text-gray-400">OPEN TICKETS</div><div id="m-tickets" class="text-3xl font-bold mt-1 text-[#7289da]">0</div></div>
+        <div class="card p-4 rounded-2xl"><div class="text-xs text-gray-400">VOICE PLAYERS</div><div id="m-vc" class="text-3xl font-bold mt-1 text-emerald-400">0</div></div>
+        <div class="card p-4 rounded-2xl"><div class="text-xs text-gray-400">TIMEOUTS</div><div id="m-to" class="text-3xl font-bold mt-1 text-amber-400">0</div></div>
+        <div class="card p-4 rounded-2xl"><div class="text-xs text-gray-400">MEMBERS</div><div id="m-mem" class="text-3xl font-bold mt-1">0</div></div>
+      </div>
+
+      <div class="card p-5 rounded-2xl space-y-3">
+        <h2 class="font-bold text-base">Bot Commands</h2>
+        <div id="cmds" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 text-sm"></div>
+      </div>
+    </section>
+
+    <!-- TICKET & REACTION ROLE BUILDER -->
+    <section id="page-tickets" class="page hidden space-y-6">
+      <div>
+        <h2 class="text-2xl font-bold">Ticket & Reaction Role Builder</h2>
+        <p class="text-sm text-gray-400">Type your custom ticket embed or reaction role options and send straight to Discord.</p>
+      </div>
+
+      <div class="card p-5 rounded-2xl space-y-2">
+        <label class="text-xs uppercase text-gray-400 font-semibold">Target Channel</label>
+        <select id="ch-select" class="inp w-full md:w-80 px-3 py-2.5 rounded-xl text-sm"></select>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- Custom Ticket Panel -->
+        <div class="card p-5 rounded-2xl space-y-3">
+          <h3 class="font-bold text-base">Custom Ticket Panel</h3>
+          <div>
+            <label class="text-xs text-gray-400">Embed Title</label>
+            <input id="tk-title" class="inp w-full px-3 py-2 rounded-xl text-sm mt-1" placeholder="EVENT SPEED" />
+          </div>
+          <div>
+            <label class="text-xs text-gray-400">Embed Message / Description</label>
+            <textarea id="tk-desc" rows="3" class="inp w-full px-3 py-2 rounded-xl text-sm mt-1" placeholder="Type your ticket message here..."></textarea>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="text-xs text-gray-400">Button Label / Emoji</label>
+              <input id="tk-btn" class="inp w-full px-3 py-2 rounded-xl text-sm mt-1" placeholder="🚀" />
+            </div>
+            <div>
+              <label class="text-xs text-gray-400">Embed Color (Hex)</label>
+              <input id="tk-color" class="inp w-full px-3 py-2 rounded-xl text-sm mt-1" placeholder="#FF0000" />
+            </div>
+          </div>
+          <button onclick="sendCustomTicket()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-sm font-semibold">
+            Send Custom Ticket Panel
+          </button>
+        </div>
+
+        <!-- Custom Reaction Role Panel -->
+        <div class="card p-5 rounded-2xl space-y-3">
+          <h3 class="font-bold text-base">Custom Reaction Role Panel</h3>
+          <div>
+            <label class="text-xs text-gray-400">Panel Title</label>
+            <input id="rr-title" class="inp w-full px-3 py-2 rounded-xl text-sm mt-1" placeholder="Reaction Roles" />
+          </div>
+          <div>
+            <label class="text-xs text-gray-400">Panel Description</label>
+            <input id="rr-desc" class="inp w-full px-3 py-2 rounded-xl text-sm mt-1" placeholder="Select a role below..." />
+          </div>
+          <div class="space-y-2">
+            <div class="text-xs text-gray-400">Role Options (Label | Role ID | Emoji)</div>
+            <div class="grid grid-cols-3 gap-2">
+              <input id="rr-l1" class="inp px-2.5 py-2 rounded-xl text-xs" placeholder="VIP" />
+              <input id="rr-r1" class="inp px-2.5 py-2 rounded-xl text-xs" placeholder="Role ID 1" />
+              <input id="rr-e1" class="inp px-2.5 py-2 rounded-xl text-xs" placeholder="⭐" />
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <input id="rr-l2" class="inp px-2.5 py-2 rounded-xl text-xs" placeholder="Member" />
+              <input id="rr-r2" class="inp px-2.5 py-2 rounded-xl text-xs" placeholder="Role ID 2" />
+              <input id="rr-e2" class="inp px-2.5 py-2 rounded-xl text-xs" placeholder="🟢" />
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <input id="rr-l3" class="inp px-2.5 py-2 rounded-xl text-xs" placeholder="Extra Role (opt)" />
+              <input id="rr-r3" class="inp px-2.5 py-2 rounded-xl text-xs" placeholder="Role ID 3" />
+              <input id="rr-e3" class="inp px-2.5 py-2 rounded-xl text-xs" placeholder="🔥" />
+            </div>
+          </div>
+          <button onclick="sendCustomRR()" class="w-full py-2.5 rounded-xl bg-[#5865f2] hover:bg-[#4752c4] text-sm font-semibold">
+            Send Custom Reaction Role Panel
+          </button>
+        </div>
+      </div>
+
+      <div class="card rounded-2xl overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-[#1e1f22] text-gray-400 text-xs"><tr><th class="p-3">Channel</th><th class="p-3">User</th><th class="p-3">Status</th><th class="p-3 text-right">Action</th></tr></thead>
+          <tbody id="tb-tickets" class="divide-y divide-[#383a40]"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- PLAYER RECENT -->
+    <section id="page-recent" class="page hidden space-y-4">
+      <h2 class="text-2xl font-bold">Player Recent ($playrrecent)</h2>
+      <div class="card rounded-2xl overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-[#1e1f22] text-gray-400 text-xs"><tr><th class="p-3">Player</th><th class="p-3">Current VC</th><th class="p-3">Daily</th><th class="p-3">Weekly</th><th class="p-3">Monthly</th></tr></thead>
+          <tbody id="tb-vc" class="divide-y divide-[#383a40]"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TIMEOUTS & PREFIX SETTINGS -->
+    <section id="page-timeouts" class="page hidden space-y-6">
+      <h2 class="text-2xl font-bold">Timeouts & Command Prefix</h2>
+
+      <!-- Prefix Configurator -->
+      <div class="card p-5 rounded-2xl space-y-3">
+        <h3 class="font-bold text-base">Command Prefix Settings</h3>
+        <p class="text-xs text-gray-400">Change the prefix used for timeout, untimeout, and bot commands.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="text-xs text-gray-400">Timeout / Untimeout Prefix</label>
+            <input id="pref-timeout" class="inp w-full px-3 py-2 rounded-xl text-sm mt-1" placeholder="$" />
+          </div>
+          <div>
+            <label class="text-xs text-gray-400">General Commands Prefix</label>
+            <input id="pref-cmd" class="inp w-full px-3 py-2 rounded-xl text-sm mt-1" placeholder="$" />
+          </div>
+          <div class="flex items-end">
+            <button onclick="savePrefixes()" class="w-full py-2.5 rounded-xl bg-[#5865f2] hover:bg-[#4752c4] text-sm font-semibold">
+              Save Prefixes
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Issue Timeout -->
+      <div class="card p-5 rounded-2xl grid grid-cols-1 md:grid-cols-4 gap-3">
+        <input id="to-id" class="inp px-3 py-2.5 rounded-xl text-sm" placeholder="User ID" />
+        <select id="to-min" class="inp px-3 py-2.5 rounded-xl text-sm">
+          <option value="1">1 Minute</option>
+          <option value="5">5 Minutes</option>
+          <option value="10">10 Minutes</option>
+          <option value="60">1 Hour</option>
+          <option value="1440">1 Day</option>
+        </select>
+        <input id="to-reason" class="inp px-3 py-2.5 rounded-xl text-sm" placeholder="Reason" />
+        <button onclick="addTimeout()" class="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-sm font-semibold">Timeout</button>
+      </div>
+
+      <div class="card rounded-2xl overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-[#1e1f22] text-gray-400 text-xs"><tr><th class="p-3">User</th><th class="p-3">Duration</th><th class="p-3">Reason</th><th class="p-3 text-right">Action</th></tr></thead>
+          <tbody id="tb-to" class="divide-y divide-[#383a40]"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SCRIMS & TRIGGERS -->
+    <section id="page-scrims" class="page hidden space-y-5">
+      <div class="flex items-center justify-between">
+        <h2 class="text-2xl font-bold">Scrim Slots & Triggers</h2>
+        <button onclick="resetScrim()" class="px-4 py-2 rounded-xl bg-[#5865f2] hover:bg-[#4752c4] text-sm font-semibold">Reset Scrim Slots</button>
+      </div>
+      <div class="card p-5 rounded-2xl space-y-2">
+        <div class="text-sm font-semibold">Registered Teams (<span id="scrim-count">0</span>/24)</div>
+        <div id="scrim-teams" class="text-sm text-gray-300 space-y-1"></div>
+      </div>
+      <div class="card p-5 rounded-2xl space-y-2">
+        <div class="text-sm font-semibold">Auto-Reply Triggers</div>
+        <div id="trigger-list" class="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    let prefixesLoaded = false;
+
+    function showPage(name, btn) {
+      document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
+      document.getElementById('page-' + name).classList.remove('hidden');
+      document.querySelectorAll('.navbtn').forEach(b => b.classList.remove('bg-[#383a40]', 'text-white'));
+      if (btn) btn.classList.add('bg-[#383a40]', 'text-white');
+    }
+
+    async function refresh() {
+      const res = await fetch('/api/status');
+      const d = await res.json();
+
+      document.getElementById('tag').textContent = d.bot.tag;
+      document.getElementById('status').textContent = d.online ? '● Online' : '● Offline';
+      document.getElementById('status').className = d.online ? 'text-xs text-emerald-400' : 'text-xs text-red-400';
+      document.getElementById('ping').textContent = d.bot.ping + ' ms';
+      document.getElementById('uptime').textContent = d.bot.uptime;
+      if (d.bot.avatar) document.getElementById('avatar').src = d.bot.avatar;
+
+      if (!prefixesLoaded && d.prefixes) {
+        document.getElementById('pref-timeout').value = d.prefixes.timeoutPrefix || '$';
+        document.getElementById('pref-cmd').value = d.prefixes.commandPrefix || '$';
+        prefixesLoaded = true;
+      }
+
+      const openT = (d.tickets || []).filter(t => t.status === 'Open');
+      document.getElementById('m-tickets').textContent = openT.length;
+      document.getElementById('m-vc').textContent = (d.voicePlayers || []).length;
+      document.getElementById('m-to').textContent = (d.timeouts || []).length;
+      document.getElementById('m-mem').textContent = d.bot.members || 0;
+
+      document.getElementById('cmds').innerHTML = (d.commands || []).map(c => `
+        <div class="bg-[#1e1f22] border border-[#383a40] p-3 rounded-xl">
+          <div class="font-mono text-xs text-[#9aa5ff] font-semibold">${c.cmd}</div>
+          <div class="text-xs text-gray-400 mt-0.5">${c.desc}</div>
+        </div>
+      `).join('');
+
+      const chSelect = document.getElementById('ch-select');
+      const prevCh = chSelect.value;
+      chSelect.innerHTML = (d.channels || []).map(c =>
+        `<option value="${c.id}">#${c.name}</option>`
+      ).join('');
+      if (prevCh) chSelect.value = prevCh;
+
+      document.getElementById('tb-tickets').innerHTML = (d.tickets || []).map(t => `
+        <tr>
+          <td class="p-3 font-mono">#${t.name}</td>
+          <td class="p-3">${t.username}</td>
+          <td class="p-3">${t.status}</td>
+          <td class="p-3 text-right">${t.status === 'Open' ? `<button onclick="closeTicket('${t.id}')" class="bg-red-600 px-2.5 py-1 rounded text-xs">Close</button>` : '-'}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="4" class="p-4 text-center text-gray-400">No tickets yet.</td></tr>';
+
+      document.getElementById('tb-vc').innerHTML = (d.voicePlayers || []).map(v => `
+        <tr>
+          <td class="p-3">${v.username}</td>
+          <td class="p-3">${v.inVoice ? '#' + v.inVoice : 'Not in VC'}</td>
+          <td class="p-3">${v.dailyMins}m</td>
+          <td class="p-3">${v.weeklyHours}h</td>
+          <td class="p-3">${v.monthlyHours}h</td>
+        </tr>
+      `).join('') || '<tr><td colspan="5" class="p-4 text-center text-gray-400">No voice stats yet.</td></tr>';
+
+      document.getElementById('tb-to').innerHTML = (d.timeouts || []).map(x => `
+        <tr>
+          <td class="p-3">${x.username} (${x.userId})</td>
+          <td class="p-3">${x.minutes}m</td>
+          <td class="p-3">${x.reason}</td>
+          <td class="p-3 text-right"><button onclick="unTimeout('${x.userId}')" class="bg-gray-600 px-2.5 py-1 rounded text-xs">Remove</button></td>
+        </tr>
+      `).join('') || '<tr><td colspan="4" class="p-4 text-center text-gray-400">No active timeouts.</td></tr>';
+
+      const teams = d.scrim?.teams || [];
+      document.getElementById('scrim-count').textContent = teams.length;
+      document.getElementById('scrim-teams').innerHTML = teams.length
+        ? teams.map((tm, idx) => `<div class="bg-[#1e1f22] px-3 py-1.5 rounded-lg">Slot ${idx + 2}: ${tm}</div>`).join('')
+        : '<div class="text-gray-400 text-xs">No teams in slots yet.</div>';
+
+      document.getElementById('trigger-list').innerHTML = (d.triggers || []).map(tr => `
+        <div class="bg-[#1e1f22] p-2.5 rounded-xl border border-[#383a40]">
+          <span class="font-semibold text-white">${tr.key}</span> → <span class="text-gray-300">${tr.reply}</span>
+        </div>
+      `).join('');
+    }
+
+    async function sendCustomTicket() {
+      const channelId = document.getElementById('ch-select').value;
+      const title = document.getElementById('tk-title').value.trim() || 'EVENT SPEED';
+      const description = document.getElementById('tk-desc').value.trim() || 'BU HAR PSYARAKE L DARBARAY EVENT SPEED TICKET VAKA ❤️.';
+      const buttonLabel = document.getElementById('tk-btn').value.trim() || '🚀';
+      const color = document.getElementById('tk-color').value.trim() || '#FF0000';
+
+      const r = await fetch('/api/panel', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ channelId, type: 'ticket', title, description, buttonLabel, color })
+      });
+      const out = await r.json();
+      alert(out.error ? out.error : 'Custom Ticket Panel sent!');
+    }
+
+    async function sendCustomRR() {
+      const channelId = document.getElementById('ch-select').value;
+      const title = document.getElementById('rr-title').value.trim() || 'Reaction Roles';
+      const description = document.getElementById('rr-desc').value.trim() || 'Select a role';
+
+      const rawOpts = [
+        { label: document.getElementById('rr-l1').value.trim(), value: document.getElementById('rr-r1').value.trim(), emoji: document.getElementById('rr-e1').value.trim() },
+        { label: document.getElementById('rr-l2').value.trim(), value: document.getElementById('rr-r2').value.trim(), emoji: document.getElementById('rr-e2').value.trim() },
+        { label: document.getElementById('rr-l3').value.trim(), value: document.getElementById('rr-r3').value.trim(), emoji: document.getElementById('rr-e3').value.trim() }
+      ].filter(o => o.label && o.value);
+
+      if (!rawOpts.length) return alert('Enter at least one role Label and Role ID.');
+
+      const r = await fetch('/api/panel', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ channelId, type: 'rr', title, description, options: rawOpts })
+      });
+      const out = await r.json();
+      alert(out.error ? out.error : 'Custom Reaction Role Panel sent!');
+    }
+
+    async function savePrefixes() {
+      const timeoutPrefix = document.getElementById('pref-timeout').value.trim() || '$';
+      const commandPrefix = document.getElementById('pref-cmd').value.trim() || '$';
+
+      const r = await fetch('/api/prefixes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ timeoutPrefix, commandPrefix })
+      });
+      const out = await r.json();
+      if (out.error) return alert(out.error);
+      prefixesLoaded = false;
+      alert(`Saved! Timeout prefix is now "${out.prefixes.timeoutPrefix}"`);
+      refresh();
+    }
+
+    async function closeTicket(id) {
+      await fetch('/api/tickets/' + id + '/close', { method: 'POST' });
+      refresh();
+    }
+
+    async function addTimeout() {
+      const userId = document.getElementById('to-id').value.trim();
+      const minutes = document.getElementById('to-min').value;
+      const reason = document.getElementById('to-reason').value.trim();
+      if (!userId) return alert('Enter User ID');
+      const r = await fetch('/api/timeout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId, minutes, reason })
+      });
+      const out = await r.json();
+      if (out.error) return alert(out.error);
+      refresh();
+    }
+
+    async function unTimeout(userId) {
+      await fetch('/api/untimeout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId })
+      });
+      refresh();
+    }
+
+    async function resetScrim() {
+      const r = await fetch('/api/scrim/reset', { method: 'POST' });
+      const out = await r.json();
+      if (out.error) return alert(out.error);
+      refresh();
+    }
+
+    refresh();
+    setInterval(refresh, 5000);
+  </script>
+</body>
+</html>
